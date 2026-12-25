@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADIF to Cabrillo &amp; EDI by VFODeck — Offline Contest Log Converter</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .author-tag {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .author-tag a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .author-tag a:hover {
+      text-decoration: underline;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .brand p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    button.success {
+      background: var(--success);
+      color: #052e16;
+      border-color: var(--success);
+    }
+
+    /* Format Switcher Tabs */
+    .format-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      width: fit-content;
+    }
+
+    .format-tab {
+      padding: 10px 18px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .format-tab.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 0.85fr) minmax(540px, 1.35fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.08rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface-alt);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .dropzone p {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .dropzone span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .file-status {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--success);
+      font-weight: 600;
+      display: none;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .uppercase {
+      text-transform: uppercase;
+    }
+
+    .preview-box {
+      width: 100%;
+      height: 640px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.48;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      resize: vertical;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border-radius: 6px;
+    }
+
+    .stats-bar strong {
+      color: var(--text);
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    details {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    details .form-grid {
+      margin-top: 14px;
+    }
+
+    .hidden-section {
+      display: none !important;
+    }
+
+    footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>
+          ADIF to Cabrillo &amp; EDI
+          <span class="author-tag">by <a href="https://github.com/VFODeck" target="_blank" rel="noopener noreferrer">VFODeck</a></span>
+          <span class="badge">OFFLINE</span>
+        </h1>
+        <p>Client-side Amateur Radio contest log converter. Supports HF/VHF Cabrillo 3.0 &amp; IARU Region 1 EDI (REG1TEST).</p>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggle" type="button">Toggle Theme</button>
+        <button id="resetStorage" type="button">Reset Saved Info</button>
+      </div>
+    </header>
+
+    <!-- OUTPUT FORMAT SELECTOR -->
+    <div class="format-tabs" role="tablist">
+      <button id="tabCabrillo" class="format-tab active" type="button">Cabrillo 3.0 (.CBR / .LOG)</button>
+      <button id="tabEdi" class="format-tab" type="button">VHF/UHF EDI — REG1TEST (.EDI)</button>
+    </div>
+
+    <div class="grid-layout">
+      <!-- LEFT COLUMN: INPUT & SETTINGS -->
+      <div>
+        <div class="card">
+          <h2>1. Load ADIF Log File</h2>
+          <div id="dropzone" class="dropzone">
+            <p>Drop your .ADI or .ADIF file here, or click to browse</p>
+            <span>Supports standard ADIF 2.x / 3.x logs from WSJT-X, N1MM, Log4OM, QARTest, Tucnak, etc.</span>
+            <input type="file" id="fileInput" accept=".adi,.adif,.txt" hidden />
+          </div>
+          <div id="fileStatus" class="file-status"></div>
+        </div>
+
+        <!-- EXCHANGE & BAND FILTER -->
+        <div class="card">
+          <h2>2. Exchange &amp; Band Filter</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="bandFilter">Filter by Band</label>
+              <select id="bandFilter">
+                <option value="ALL">All Bands in ADIF</option>
+                <option value="160M">160M</option>
+                <option value="80M">80M</option>
+                <option value="40M">40M</option>
+                <option value="20M">20M</option>
+                <option value="15M">15M</option>
+                <option value="10M">10M</option>
+                <option value="6M">6M (50 MHz)</option>
+                <option value="4M">4M (70 MHz)</option>
+                <option value="2M">2M (144 MHz)</option>
+                <option value="70CM">70CM (432 MHz)</option>
+                <option value="23CM">23CM (1.3 GHz)</option>
+                <option value="13CM">13CM (2.3 GHz)</option>
+                <option value="6CM">6CM (5.7 GHz)</option>
+                <option value="3CM">3CM (10 GHz)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="serialPad">Serial Number Padding</label>
+              <select id="serialPad">
+                <option value="0" selected>None (As in ADIF / 1, 12, 123)</option>
+                <option value="3">3 Digits (001, 012, 123)</option>
+                <option value="4">4 Digits (0001, 0012)</option>
+              </select>
+            </div>
+
+            <!-- Cabrillo-only exchange selectors -->
+            <div class="field cbr-only">
+              <label for="sentExchSource">Sent Exchange Source</label>
+              <select id="sentExchSource">
+                <option value="AUTO">Auto (STX_STRING &rarr; STX &rarr; MY_GRIDSQUARE)</option>
+                <option value="CUSTOM">Custom Fixed String</option>
+                <option value="STX">ADIF Serial Sent (STX)</option>
+                <option value="STX_STRING">ADIF String Sent (STX_STRING)</option>
+                <option value="MY_GRIDSQUARE">My Grid Square (4-char)</option>
+                <option value="NONE">None (RST only)</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only" id="customSentWrapper" style="display:none;">
+              <label for="customSentValue">Custom Sent Exchange</label>
+              <input type="text" id="customSentValue" class="uppercase" placeholder="e.g. 05 or DX or FN31" />
+            </div>
+
+            <div class="field cbr-only">
+              <label for="rcvdExchSource">Received Exchange Source</label>
+              <select id="rcvdExchSource">
+                <option value="AUTO">Auto (SRX_STRING &rarr; SRX &rarr; GRIDSQUARE &rarr; STATE)</option>
+                <option value="SRX">ADIF Serial Rcvd (SRX)</option>
+                <option value="SRX_STRING">ADIF String Rcvd (SRX_STRING)</option>
+                <option value="GRIDSQUARE">Rcvd Grid Square (4-char)</option>
+                <option value="STATE">Rcvd State / Province (STATE)</option>
+                <option value="CQZ">Rcvd CQ Zone (CQZ)</option>
+                <option value="ITUZ">Rcvd ITU Zone (ITUZ)</option>
+                <option value="NONE">None (RST only)</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only">
+              <label for="includeRst">Include RST in QSO Line</label>
+              <select id="includeRst">
+                <option value="YES" selected>Yes (Standard HF/VHF)</option>
+                <option value="NO">No (Grid-only VHF contests)</option>
+              </select>
+            </div>
+
+            <!-- EDI-only exchange options -->
+            <div class="field edi-only hidden-section">
+              <label for="ediSerialMode">EDI Sent Serial Source</label>
+              <select id="ediSerialMode">
+                <option value="AUTO">ADIF STX / STX_STRING (fallback 1..N)</option>
+                <option value="SEQ">Auto Sequential (1, 2, 3...)</option>
+              </select>
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediPointsPerKm">Scoring Rule (Points/km)</label>
+              <select id="ediPointsPerKm">
+                <option value="1" selected>1 pt / km (Standard IARU / ARI)</option>
+                <option value="2">2 pts / km</option>
+                <option value="3">3 pts / km</option>
+                <option value="4">4 pts / km</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATION & CONTEST HEADER DETAILS -->
+        <div class="card">
+          <h2 id="headerCardTitle">3. Cabrillo 3.0 Header Details</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="callsign">Callsign *</label>
+              <input type="text" id="callsign" class="uppercase" placeholder="e.g. W1AW" />
+            </div>
+
+            <div class="field">
+              <label for="contest">Contest Name *</label>
+              <input type="text" id="contest" class="uppercase" list="contestPresets" placeholder="e.g. IARU-VHF or CQ-WW-SSB" />
+              <datalist id="contestPresets">
+                <option value="IARU-VHF"></option>
+                <option value="IARU-UHF"></option>
+                <option value="TROFEO-ARI-VHF"></option>
+                <option value="TROFEO-ARI-UHF"></option>
+                <option value="CQ-WW-SSB"></option>
+                <option value="CQ-WW-CW"></option>
+                <option value="CQ-WPX-SSB"></option>
+                <option value="CQ-WPX-CW"></option>
+                <option value="ARI-DX"></option>
+                <option value="ARRL-VHF-JUN"></option>
+                <option value="FT8-ROUNDUP"></option>
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label for="gridLocator">My Grid Locator (6-char for EDI) *</label>
+              <input type="text" id="gridLocator" class="uppercase" placeholder="e.g. FN31PR" />
+            </div>
+
+            <!-- Cabrillo Category Fields -->
+            <div class="field cbr-only">
+              <label for="catOperator">Category Operator</label>
+              <select id="catOperator">
+                <option value="SINGLE-OP">SINGLE-OP</option>
+                <option value="MULTI-OP">MULTI-OP</option>
+                <option value="CHECKLOG">CHECKLOG</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only">
+              <label for="catAssisted">Category Assisted</label>
+              <select id="catAssisted">
+                <option value="NON-ASSISTED">NON-ASSISTED</option>
+                <option value="ASSISTED">ASSISTED</option>
+                <option value="">(Omit)</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only">
+              <label for="catBand">Category Band</label>
+              <select id="catBand">
+                <option value="ALL">ALL</option>
+                <option value="160M">160M</option>
+                <option value="80M">80M</option>
+                <option value="40M">40M</option>
+                <option value="20M">20M</option>
+                <option value="15M">15M</option>
+                <option value="10M">10M</option>
+                <option value="6M">6M</option>
+                <option value="2M">2M</option>
+                <option value="432">432</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only">
+              <label for="catMode">Category Mode</label>
+              <select id="catMode">
+                <option value="SSB">SSB</option>
+                <option value="CW">CW</option>
+                <option value="DIGI">DIGI</option>
+                <option value="RTTY">RTTY</option>
+                <option value="FM">FM</option>
+                <option value="MIXED">MIXED</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only">
+              <label for="catPower">Category Power</label>
+              <select id="catPower">
+                <option value="LOW">LOW</option>
+                <option value="HIGH">HIGH</option>
+                <option value="QRP">QRP</option>
+              </select>
+            </div>
+
+            <div class="field cbr-only">
+              <label for="catStation">Category Station</label>
+              <select id="catStation">
+                <option value="FIXED">FIXED</option>
+                <option value="PORTABLE">PORTABLE</option>
+                <option value="MOBILE">MOBILE</option>
+                <option value="ROVER">ROVER</option>
+                <option value="EXPEDITION">EXPEDITION</option>
+                <option value="HQ">HQ</option>
+                <option value="SCHOOL">SCHOOL</option>
+                <option value="">(Omit)</option>
+              </select>
+            </div>
+
+            <!-- EDI Specific Fields -->
+            <div class="field edi-only hidden-section">
+              <label for="ediBand">EDI Band (PBand)</label>
+              <select id="ediBand">
+                <option value="50 MHz">50 MHz (6m)</option>
+                <option value="70 MHz">70 MHz (4m)</option>
+                <option value="144 MHz" selected>144 MHz (2m)</option>
+                <option value="432 MHz">432 MHz (70cm)</option>
+                <option value="1,3 GHz">1,3 GHz (23cm)</option>
+                <option value="2,3 GHz">2,3 GHz (13cm)</option>
+                <option value="3,4 GHz">3,4 GHz (9cm)</option>
+                <option value="5,7 GHz">5,7 GHz (6cm)</option>
+                <option value="10 GHz">10 GHz (3cm)</option>
+                <option value="24 GHz">24 GHz (1.2cm)</option>
+              </select>
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediSection">EDI Section (PSect)</label>
+              <input type="text" id="ediSection" placeholder="e.g. Single Operator or 144 MHz SO" />
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediQth">QTH Name (RCity / QTH)</label>
+              <input type="text" id="ediQth" placeholder="e.g. Mount Beacon Ridge" />
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediTxEquip">TX Equipment (STXEq)</label>
+              <input type="text" id="ediTxEquip" placeholder="e.g. All-Mode VHF Transceiver" />
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediPower">TX Power Watts (SPowe)</label>
+              <input type="text" id="ediPower" placeholder="e.g. 100" />
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediRxEquip">RX Equipment (SRXEq)</label>
+              <input type="text" id="ediRxEquip" placeholder="e.g. Transceiver + Masthead LNA" />
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediAntenna">Antenna (SAnte)</label>
+              <input type="text" id="ediAntenna" placeholder="e.g. 9-Element Yagi" />
+            </div>
+
+            <div class="field edi-only hidden-section">
+              <label for="ediHeight">Ant. Height AGL / ASL (SAntH)</label>
+              <input type="text" id="ediHeight" placeholder="e.g. 12;850" />
+            </div>
+          </div>
+
+          <details>
+            <summary>Optional Operator, Club &amp; Address Fields</summary>
+            <div class="form-grid">
+              <div class="field">
+                <label for="operators">Operators</label>
+                <input type="text" id="operators" class="uppercase" placeholder="e.g. W1AW, K1XYZ" />
+              </div>
+
+              <div class="field cbr-only">
+                <label for="location">Location / Section</label>
+                <input type="text" id="location" class="uppercase" placeholder="e.g. DX or CT" />
+              </div>
+
+              <div class="field cbr-only">
+                <label for="catTransmitter">Category Transmitter</label>
+                <select id="catTransmitter">
+                  <option value="ONE">ONE</option>
+                  <option value="TWO">TWO</option>
+                  <option value="LIMITED">LIMITED</option>
+                  <option value="UNLIMITED">UNLIMITED</option>
+                  <option value="SWL">SWL</option>
+                  <option value="">(Omit)</option>
+                </select>
+              </div>
+
+              <div class="field cbr-only">
+                <label for="catOverlay">Category Overlay</label>
+                <select id="catOverlay">
+                  <option value="">(None)</option>
+                  <option value="CLASSIC">CLASSIC</option>
+                  <option value="ROOKIE">ROOKIE</option>
+                  <option value="TB-WIRES">TB-WIRES</option>
+                  <option value="YOUTH">YOUTH</option>
+                  <option value="YL">YL</option>
+                </select>
+              </div>
+
+              <div class="field cbr-only">
+                <label for="claimedScore">Claimed Score</label>
+                <input type="text" id="claimedScore" placeholder="e.g. 12540" />
+              </div>
+
+              <div class="field">
+                <label for="club">Club Name</label>
+                <input type="text" id="club" placeholder="e.g. Yankee Clipper Contest Club" />
+              </div>
+
+              <div class="field">
+                <label for="opName">Full Name</label>
+                <input type="text" id="opName" placeholder="Alex Vance" />
+              </div>
+
+              <div class="field">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="operator@example.org" />
+              </div>
+
+              <div class="field full">
+                <label for="address">Mailing Address</label>
+                <input type="text" id="address" placeholder="225 Main Street, Newington, CT, USA" />
+              </div>
+
+              <div class="field full">
+                <label for="soapbox">Soapbox / Remarks</label>
+                <textarea id="soapbox" rows="2" placeholder="Rig, antenna, propagation notes..."></textarea>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: OUTPUT PREVIEW -->
+      <div>
+        <div class="card">
+          <h2 id="previewTitle">4. Cabrillo 3.0 Output Preview</h2>
+          <div class="stats-bar">
+            <span>ADIF QSOs: <strong id="statTotal">0</strong></span>
+            <span>Exported: <strong id="statValid">0</strong></span>
+            <span>Filtered/Skipped: <strong id="statSkipped">0</strong></span>
+            <span id="ediStatsExtra" class="hidden-section">
+              &bull; Total Points: <strong id="statPoints">0</strong>
+              &bull; WWLs: <strong id="statWwls">0</strong>
+              &bull; ODX: <strong id="statOdx">-</strong>
+            </span>
+          </div>
+
+          <textarea id="outputPreview" class="preview-box" readonly placeholder="Load an ADIF file to generate your contest log here..."></textarea>
+
+          <div class="action-bar">
+            <button id="downloadPrimary" class="primary" type="button">Download .CBR</button>
+            <button id="downloadSecondary" type="button">Download .LOG</button>
+            <button id="copyOutput" type="button">Copy to Clipboard</button>
+          </div>
+          <p class="hint" id="formatHint">Cabrillo 3.0 format ready for robot submission. Station details are saved automatically in your browser.</p>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <strong>ADIF to Cabrillo &amp; EDI</strong> by <a href="https://github.com/VFODeck" target="_blank" rel="noopener noreferrer">VFODeck</a> &mdash; 100% Local &amp; Offline Browser Utility. No log data is ever uploaded to any server.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const BAND_FREQ_MAP = {
+        "2190M": "136", "630M": "472", "160M": "1800", "80M": "3500", "60M": "5351",
+        "40M": "7000", "30M": "10100", "20M": "14000", "17M": "18068", "15M": "21000",
+        "12M": "24890", "10M": "28000", "6M": "50", "4M": "70", "2M": "144",
+        "1.25M": "222", "70CM": "432", "33CM": "902", "23CM": "1.2G", "13CM": "2.3G",
+        "9CM": "3.4G", "6CM": "5.7G", "3CM": "10G", "1.25CM": "24G"
+      };
+
+      function gridToLatLon(grid) {
+        if (!grid) return null;
+        const g = grid.trim().toUpperCase();
+        if (!/^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/.test(g)) return null;
+
+        let lon = (g.charCodeAt(0) - 65) * 20 - 180;
+        let lat = (g.charCodeAt(1) - 65) * 10 - 90;
+        lon += parseInt(g[2], 10) * 2;
+        lat += parseInt(g[3], 10) * 1;
+
+        if (g.length >= 6) {
+          lon += (g.charCodeAt(4) - 65) * (2 / 24);
+          lat += (g.charCodeAt(5) - 65) * (1 / 24);
+          if (g.length === 8) {
+            lon += parseInt(g[6], 10) * (2 / 240);
+            lat += parseInt(g[7], 10) * (1 / 240);
+            lon += 1 / 240;
+            lat += 0.5 / 240;
+          } else {
+            lon += 1 / 24;
+            lat += 0.5 / 24;
+          }
+        } else {
+          lon += 1;
+          lat += 0.5;
+        }
+        return { lat, lon };
+      }
+
+      function calcQrbKm(grid1, grid2) {
+        const p1 = gridToLatLon(grid1);
+        const p2 = gridToLatLon(grid2);
+        if (!p1 || !p2) return 0;
+
+        const rad = Math.PI / 180;
+        const dLat = (p2.lat - p1.lat) * rad;
+        const dLon = (p2.lon - p1.lon) * rad;
+        const lat1 = p1.lat * rad;
+        const lat2 = p2.lat * rad;
+
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(lat1) * Math.cos(lat2) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const dist = Math.round(6371 * c);
+        return dist < 1 ? 1 : dist;
+      }
+
+      function mapModeToCabrillo(modeRaw, submodeRaw) {
+        const m = (modeRaw || "").toUpperCase().trim();
+        const s = (submodeRaw || "").toUpperCase().trim();
+        if (m === "CW") return "CW";
+        if (["SSB", "USB", "LSB", "AM", "PHONE", "PH"].includes(m)) return "PH";
+        if (m === "FM") return "FM";
+        if (m === "RTTY" || s === "RTTY") return "RY";
+        if (["FT8", "FT4", "PSK", "PSK31", "PSK63", "JT65", "JT9", "MFSK", "OLIVIA", "MSK144", "DIGI", "DATA", "PKT"].includes(m) ||
+            ["FT4", "PSK31", "PSK63", "JS8"].includes(s)) {
+          return "DG";
+        }
+        return "DG";
+      }
+
+      function mapModeToEdiCode(modeRaw, submodeRaw) {
+        const m = (modeRaw || "").toUpperCase().trim();
+        const s = (submodeRaw || "").toUpperCase().trim();
+        if (["SSB", "USB", "LSB", "PHONE", "PH"].includes(m)) return "1";
+        if (m === "CW") return "2";
+        if (m === "FM") return "4";
+        if (m === "AM") return "5";
+        if (m === "RTTY" || s === "RTTY") return "6";
+        if (m === "SSTV") return "7";
+        if (m === "ATV") return "8";
+        return "9";
+      }
+
+      function formatCabrilloFreq(freqMhzStr, bandStr) {
+        if (freqMhzStr) {
+          const mhz = parseFloat(freqMhzStr);
+          if (!isNaN(mhz) && mhz > 0) {
+            if (mhz < 30) return String(Math.round(mhz * 1000));
+            if (mhz >= 50 && mhz < 1000) return String(Math.floor(mhz));
+            if (mhz >= 1000) return (mhz / 1000).toFixed(1) + "G";
+          }
+        }
+        const b = (bandStr || "").toUpperCase().trim();
+        return BAND_FREQ_MAP[b] || "14000";
+      }
+
+      function parseADIF(text) {
+        const eohMatch = text.match(/<eoh>/i);
+        const body = eohMatch ? text.slice(eohMatch.index + eohMatch[0].length) : text;
+        const rawRecords = body.split(/<eor>/i);
+        const records = [];
+        const tagRegex = /<([a-zA-Z0-9_]+):(\d+)(?::[^>]*)?>/g;
+
+        for (let i = 0; i < rawRecords.length; i++) {
+          const chunk = rawRecords[i];
+          if (!chunk || !chunk.includes("<")) continue;
+
+          const rec = {};
+          let match;
+          tagRegex.lastIndex = 0;
+
+          while ((match = tagRegex.exec(chunk)) !== null) {
+            const fieldName = match[1].toUpperCase();
+            const len = parseInt(match[2], 10);
+            const valueStart = match.index + match[0].length;
+            const value = chunk.substr(valueStart, len).trim();
+            rec[fieldName] = value;
+            tagRegex.lastIndex = valueStart + len;
+          }
+
+          if (Object.keys(rec).length > 0) {
+            records.push(rec);
+          }
+        }
+        return records;
+      }
+
+      function padSerial(val, digits) {
+        const clean = (val || "").trim();
+        if (!clean) return "";
+        if (digits > 0 && /^\d+$/.test(clean)) {
+          return clean.padStart(digits, "0");
+        }
+        return clean.toUpperCase();
+      }
+
+      let parsedQSOs = [];
+      let activeFormat = "CABRILLO";
+      const STORAGE_KEY = "adif_cbr_edi_vfodeck_prefs_v3";
+
+      const fieldIds = [
+        "callsign", "contest", "gridLocator", "bandFilter", "serialPad",
+        "catOperator", "catAssisted", "catBand", "catMode", "catPower", "catStation",
+        "catTransmitter", "catOverlay", "operators", "location", "claimedScore", "club",
+        "opName", "email", "address", "soapbox",
+        "sentExchSource", "customSentValue", "rcvdExchSource", "includeRst",
+        "ediSerialMode", "ediPointsPerKm", "ediBand", "ediSection", "ediQth",
+        "ediTxEquip", "ediPower", "ediRxEquip", "ediAntenna", "ediHeight"
+      ];
+
+      const els = {};
+      fieldIds.forEach(id => { els[id] = document.getElementById(id); });
+
+      const tabCabrillo = document.getElementById("tabCabrillo");
+      const tabEdi = document.getElementById("tabEdi");
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const fileStatus = document.getElementById("fileStatus");
+      const outputPreview = document.getElementById("outputPreview");
+      const statTotal = document.getElementById("statTotal");
+      const statValid = document.getElementById("statValid");
+      const statSkipped = document.getElementById("statSkipped");
+      const ediStatsExtra = document.getElementById("ediStatsExtra");
+      const statPoints = document.getElementById("statPoints");
+      const statWwls = document.getElementById("statWwls");
+      const statOdx = document.getElementById("statOdx");
+      const customSentWrapper = document.getElementById("customSentWrapper");
+      const downloadPrimary = document.getElementById("downloadPrimary");
+      const downloadSecondary = document.getElementById("downloadSecondary");
+      const headerCardTitle = document.getElementById("headerCardTitle");
+      const previewTitle = document.getElementById("previewTitle");
+      const formatHint = document.getElementById("formatHint");
+
+      function switchFormat(fmt) {
+        activeFormat = fmt;
+        const isEdi = fmt === "EDI";
+
+        tabCabrillo.classList.toggle("active", !isEdi);
+        tabEdi.classList.toggle("active", isEdi);
+
+        document.querySelectorAll(".cbr-only").forEach(el => {
+          el.classList.toggle("hidden-section", isEdi);
+        });
+        document.querySelectorAll(".edi-only").forEach(el => {
+          el.classList.toggle("hidden-section", !isEdi);
+        });
+        ediStatsExtra.classList.toggle("hidden-section", !isEdi);
+
+        if (isEdi) {
+          headerCardTitle.textContent = "3. EDI (REG1TEST) VHF/UHF Station Details";
+          previewTitle.textContent = "4. EDI (REG1TEST) Output Preview";
+          downloadPrimary.textContent = "Download .EDI";
+          downloadSecondary.classList.add("hidden-section");
+          formatHint.textContent = "REG1TEST (.EDI) standard for European / IARU Region 1 & ARI VHF/UHF/SHF contests.";
+        } else {
+          headerCardTitle.textContent = "3. Cabrillo 3.0 Header Details";
+          previewTitle.textContent = "4. Cabrillo 3.0 Output Preview";
+          downloadPrimary.textContent = "Download .CBR";
+          downloadSecondary.classList.remove("hidden-section");
+          formatHint.textContent = "Cabrillo 3.0 format ready for robot submission. Station details are saved automatically.";
+          toggleCustomSent();
+        }
+        generateOutput();
+      }
+
+      function loadPrefs() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          fieldIds.forEach(id => {
+            if (saved[id] !== undefined && els[id]) {
+              els[id].value = saved[id];
+            }
+          });
+        } catch (e) { /* ignore */ }
+        toggleCustomSent();
+      }
+
+      function savePrefs() {
+        try {
+          const data = {};
+          fieldIds.forEach(id => { data[id] = els[id].value; });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) { /* ignore */ }
+      }
+
+      function toggleCustomSent() {
+        if (activeFormat === "EDI") {
+          customSentWrapper.style.display = "none";
+          return;
+        }
+        customSentWrapper.style.display = els.sentExchSource.value === "CUSTOM" ? "flex" : "none";
+      }
+
+      function filterQSOsByBand(qsos) {
+        const targetBand = els.bandFilter.value;
+        if (targetBand === "ALL") return qsos;
+        return qsos.filter(q => (q.BAND || "").toUpperCase().trim() === targetBand);
+      }
+
+      function resolveSentExchange(qso, myGrid, padDigits) {
+        const mode = els.sentExchSource.value;
+        if (mode === "NONE") return "";
+        if (mode === "CUSTOM") return padSerial(els.customSentValue.value, padDigits);
+        if (mode === "STX") return padSerial(qso.STX || "", padDigits);
+        if (mode === "STX_STRING") return padSerial(qso.STX_STRING || "", padDigits);
+        if (mode === "MY_GRIDSQUARE") return ((qso.MY_GRIDSQUARE || myGrid || "").slice(0, 4)).toUpperCase();
+
+        if (qso.STX_STRING) return padSerial(qso.STX_STRING, padDigits);
+        if (qso.STX) return padSerial(qso.STX, padDigits);
+        if (qso.MY_GRIDSQUARE) return qso.MY_GRIDSQUARE.slice(0, 4).toUpperCase();
+        if (myGrid) return myGrid.slice(0, 4).toUpperCase();
+        return "";
+      }
+
+      function resolveRcvdExchange(qso, padDigits) {
+        const mode = els.rcvdExchSource.value;
+        if (mode === "NONE") return "";
+        if (mode === "SRX") return padSerial(qso.SRX || "", padDigits);
+        if (mode === "SRX_STRING") return padSerial(qso.SRX_STRING || "", padDigits);
+        if (mode === "GRIDSQUARE") return (qso.GRIDSQUARE || "").slice(0, 4).toUpperCase();
+        if (mode === "STATE") return (qso.STATE || "").toUpperCase();
+        if (mode === "CQZ") return (qso.CQZ || "").padStart(2, "0");
+        if (mode === "ITUZ") return (qso.ITUZ || "").padStart(2, "0");
+
+        if (qso.SRX_STRING) return padSerial(qso.SRX_STRING, padDigits);
+        if (qso.SRX) return padSerial(qso.SRX, padDigits);
+        if (qso.GRIDSQUARE) return qso.GRIDSQUARE.slice(0, 4).toUpperCase();
+        if (qso.STATE) return qso.STATE.toUpperCase();
+        if (qso.CQZ) return qso.CQZ.padStart(2, "0");
+        return "";
+      }
+
+      function buildCabrillo(filteredQSOs) {
+        const firstQso = filteredQSOs[0] || parsedQSOs[0] || {};
+        const myCall = (els.callsign.value || firstQso.STATION_CALLSIGN || "MYCALL").toUpperCase().trim();
+        const contest = (els.contest.value || "CONTEST-NAME").toUpperCase().trim();
+        const myGrid = (els.gridLocator.value || firstQso.MY_GRIDSQUARE || "").toUpperCase().trim();
+        const padDigits = parseInt(els.serialPad.value, 10) || 0;
+        const useRst = els.includeRst.value === "YES";
+
+        const lines = [];
+        lines.push("START-OF-LOG: 3.0");
+        lines.push("CREATED-BY: ADIF to Cabrillo & EDI by VFODeck");
+        lines.push(`CONTEST: ${contest}`);
+        lines.push(`CALLSIGN: ${myCall}`);
+        lines.push(`CATEGORY-OPERATOR: ${els.catOperator.value}`);
+        if (els.catAssisted.value) lines.push(`CATEGORY-ASSISTED: ${els.catAssisted.value}`);
+        lines.push(`CATEGORY-BAND: ${els.catBand.value}`);
+        lines.push(`CATEGORY-MODE: ${els.catMode.value}`);
+        lines.push(`CATEGORY-POWER: ${els.catPower.value}`);
+        if (els.catStation.value) lines.push(`CATEGORY-STATION: ${els.catStation.value}`);
+        if (els.catTransmitter.value) lines.push(`CATEGORY-TRANSMITTER: ${els.catTransmitter.value}`);
+        if (els.catOverlay.value) lines.push(`CATEGORY-OVERLAY: ${els.catOverlay.value}`);
+
+        if (els.location.value.trim()) lines.push(`LOCATION: ${els.location.value.trim().toUpperCase()}`);
+        if (myGrid) lines.push(`GRID-LOCATOR: ${myGrid}`);
+        if (els.claimedScore.value.trim()) lines.push(`CLAIMED-SCORE: ${els.claimedScore.value.trim()}`);
+        if (els.club.value.trim()) lines.push(`CLUB: ${els.club.value.trim()}`);
+        if (els.operators.value.trim()) lines.push(`OPERATORS: ${els.operators.value.trim().toUpperCase()}`);
+        if (els.opName.value.trim()) lines.push(`NAME: ${els.opName.value.trim()}`);
+        if (els.email.value.trim()) lines.push(`EMAIL: ${els.email.value.trim()}`);
+        if (els.address.value.trim()) lines.push(`ADDRESS: ${els.address.value.trim()}`);
+
+        const soapboxText = els.soapbox.value.trim();
+        if (soapboxText) {
+          soapboxText.split(/?
+/).forEach(sbLine => {
+            if (sbLine.trim()) lines.push(`SOAPBOX: ${sbLine.trim()}`);
+          });
+        }
+
+        let validCount = 0;
+        for (let i = 0; i < filteredQSOs.length; i++) {
+          const q = filteredQSOs[i];
+          const dxCall = (q.CALL || "").toUpperCase().trim();
+          const rawDate = (q.QSO_DATE || "").replace(/\D/g, "");
+          const rawTime = (q.TIME_ON || "").replace(/\D/g, "");
+
+          if (!dxCall || rawDate.length < 8 || rawTime.length < 4) continue;
+
+          const freq = formatCabrilloFreq(q.FREQ, q.BAND).padStart(5, " ");
+          const mo = mapModeToCabrillo(q.MODE, q.SUBMODE);
+          const dateFmt = `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}`;
+          const timeFmt = rawTime.slice(0, 4);
+
+          const defaultRst = mo === "PH" || mo === "FM" ? "59" : "599";
+          const rstSent = useRst ? (q.RST_SENT || defaultRst).padEnd(3, " ") : "";
+          const rstRcvd = useRst ? (q.RST_RCVD || defaultRst).padEnd(3, " ") : "";
+
+          const exchSent = resolveSentExchange(q, myGrid, padDigits);
+          const exchRcvd = resolveRcvdExchange(q, padDigits);
+
+          const sentBlock = [myCall.padEnd(13, " "), rstSent, exchSent.padEnd(6, " ")].filter(Boolean).join(" ");
+          const rcvdBlock = [dxCall.padEnd(13, " "), rstRcvd, exchRcvd.padEnd(6, " ")].filter(Boolean).join(" ");
+
+          lines.push(`QSO: ${freq} ${mo} ${dateFmt} ${timeFmt} ${sentBlock} ${rcvdBlock}`.trimEnd());
+          validCount++;
+        }
+
+        lines.push("END-OF-LOG:");
+        return { text: lines.join("
+"), validCount };
+      }
+
+      function buildEdi(filteredQSOs) {
+        const firstQso = filteredQSOs[0] || parsedQSOs[0] || {};
+        const myCall = (els.callsign.value || firstQso.STATION_CALLSIGN || "MYCALL").toUpperCase().trim();
+        const contest = (els.contest.value || "IARU-VHF").toUpperCase().trim();
+        const myGrid = (els.gridLocator.value || firstQso.MY_GRIDSQUARE || "FN31PR").toUpperCase().trim();
+        const padDigits = parseInt(els.serialPad.value, 10) || 0;
+        const ptsPerKm = parseInt(els.ediPointsPerKm.value, 10) || 1;
+        const serialMode = els.ediSerialMode.value;
+
+        let minDate = "";
+        let maxDate = "";
+        let totalPoints = 0;
+        let odxCall = "";
+        let odxGrid = "";
+        let odxKm = 0;
+        const wwlSet = new Set();
+        const qsoLines = [];
+
+        for (let i = 0; i < filteredQSOs.length; i++) {
+          const q = filteredQSOs[i];
+          const dxCall = (q.CALL || "").toUpperCase().trim();
+          const rawDate = (q.QSO_DATE || "").replace(/\D/g, "");
+          const rawTime = (q.TIME_ON || "").replace(/\D/g, "");
+          if (!dxCall || rawDate.length < 8 || rawTime.length < 4) continue;
+
+          if (!minDate || rawDate < minDate) minDate = rawDate;
+          if (!maxDate || rawDate > maxDate) maxDate = rawDate;
+
+          const yyMmDd = rawDate.slice(2, 8);
+          const hhMm = rawTime.slice(0, 4);
+          const modeCode = mapModeToEdiCode(q.MODE, q.SUBMODE);
+
+          const isPhoneOrFm = modeCode === "1" || modeCode === "4" || modeCode === "5";
+          const defaultRst = isPhoneOrFm ? "59" : "599";
+          const rstSent = (q.RST_SENT || defaultRst).trim();
+          const rstRcvd = (q.RST_RCVD || defaultRst).trim();
+
+          const adifSentSerial = q.STX || (/^\d+$/.test((q.STX_STRING || "").trim()) ? q.STX_STRING.trim() : "");
+          const rawSentNum = serialMode === "AUTO" && adifSentSerial ? adifSentSerial : String(qsoLines.length + 1);
+          const sentNum = padSerial(rawSentNum, padDigits);
+
+          const adifRcvdSerial = q.SRX || (/^\d+$/.test((q.SRX_STRING || "").trim()) ? q.SRX_STRING.trim() : "");
+          const rcvdNum = adifRcvdSerial ? padSerial(adifRcvdSerial, padDigits) : "000";
+
+          const rcvdGrid = (q.GRIDSQUARE || (q.SRX_STRING && /^[A-R]{2}[0-9]{2}/i.test(q.SRX_STRING) ? q.SRX_STRING : "") || "").toUpperCase().trim();
+          const qrbKm = rcvdGrid ? calcQrbKm(myGrid, rcvdGrid) : 0;
+          const qsoPts = qrbKm * ptsPerKm;
+          totalPoints += qsoPts;
+
+          const wwl4 = rcvdGrid.slice(0, 4);
+          const isNewWwl = wwl4.length === 4 && !wwlSet.has(wwl4);
+          if (isNewWwl) wwlSet.add(wwl4);
+
+          if (qrbKm > odxKm) {
+            odxKm = qrbKm;
+            odxCall = dxCall;
+            odxGrid = rcvdGrid;
+          }
+
+          const line = [
+            yyMmDd,
+            hhMm,
+            dxCall,
+            modeCode,
+            rstSent,
+            sentNum,
+            rstRcvd,
+            rcvdNum,
+            "",
+            rcvdGrid,
+            String(qsoPts),
+            "",
+            isNewWwl ? "N" : "",
+            "",
+            ""
+          ].join(";");
+
+          qsoLines.push(line);
+        }
+
+        const tDate = minDate && maxDate ? `${minDate};${maxDate}` : ";";
+        const addrParts = els.address.value.trim().split(",");
+        const addr1 = (addrParts[0] || "").trim();
+        const addr2 = addrParts.slice(1).join(",").trim();
+
+        const header = [
+          "[REG1TEST;1]",
+          `TName=${contest}`,
+          `TDate=${tDate}`,
+          `PCall=${myCall}`,
+          `PWWLo=${myGrid}`,
+          `PExch=`,
+          `PAdr1=${addr1}`,
+          `PAdr2=${addr2}`,
+          `PSect=${els.ediSection.value.trim()}`,
+          `PBand=${els.ediBand.value}`,
+          `PClub=${els.club.value.trim()}`,
+          `RName=${els.opName.value.trim()}`,
+          `RCall=${myCall}`,
+          `RAdr1=${addr1}`,
+          `RAdr2=${addr2}`,
+          `RPoCo=`,
+          `RCity=${els.ediQth.value.trim()}`,
+          `RCoun=`,
+          `RPhon=`,
+          `RHBBS=${els.email.value.trim()}`,
+          `MOpe1=${els.operators.value.trim().toUpperCase()}`,
+          `MOpe2=`,
+          `STXEq=${els.ediTxEquip.value.trim()}`,
+          `SPowe=${els.ediPower.value.trim()}`,
+          `SRXEq=${els.ediRxEquip.value.trim()}`,
+          `SAnte=${els.ediAntenna.value.trim()}`,
+          `SAntH=${els.ediHeight.value.trim()}`,
+          `CQSOs=${qsoLines.length};1`,
+          `CQSOP=${totalPoints}`,
+          `CWWLs=${wwlSet.size};0;1`,
+          `CWWLB=0`,
+          `CExcs=0;0;1`,
+          `CExCB=0`,
+          `CDXCs=0;0;1`,
+          `CDXCB=0`,
+          `CToSc=${totalPoints}`,
+          `CODXC=${odxCall};${odxGrid};${odxKm}`,
+          "[Remarks]",
+          els.soapbox.value.trim(),
+          `[QSORecords;${qsoLines.length}]`
+        ];
+
+        const fullLines = header.concat(qsoLines, ["[END;Created by ADIF to Cabrillo & EDI by VFODeck]"]);
+        return {
+          text: fullLines.join("
+"),
+          validCount: qsoLines.length,
+          totalPoints,
+          wwlCount: wwlSet.size,
+          odxLabel: odxCall ? `${odxCall} (${odxKm} km)` : "-"
+        };
+      }
+
+      function generateOutput() {
+        savePrefs();
+        const filteredQSOs = filterQSOsByBand(parsedQSOs);
+
+        if (activeFormat === "EDI") {
+          const res = buildEdi(filteredQSOs);
+          statTotal.textContent = parsedQSOs.length;
+          statValid.textContent = res.validCount;
+          statSkipped.textContent = parsedQSOs.length - res.validCount;
+          statPoints.textContent = res.totalPoints;
+          statWwls.textContent = res.wwlCount;
+          statOdx.textContent = res.odxLabel;
+          outputPreview.value = res.text;
+        } else {
+          const res = buildCabrillo(filteredQSOs);
+          statTotal.textContent = parsedQSOs.length;
+          statValid.textContent = res.validCount;
+          statSkipped.textContent = parsedQSOs.length - res.validCount;
+          outputPreview.value = res.text;
+        }
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          parsedQSOs = parseADIF(e.target.result);
+
+          const firstQso = parsedQSOs[0] || {};
+          const foundCall = parsedQSOs.find(q => q.STATION_CALLSIGN)?.STATION_CALLSIGN || firstQso.STATION_CALLSIGN;
+          const foundGrid = parsedQSOs.find(q => q.MY_GRIDSQUARE)?.MY_GRIDSQUARE || firstQso.MY_GRIDSQUARE;
+          const foundContest = parsedQSOs.find(q => q.CONTEST_ID)?.CONTEST_ID;
+
+          if (!els.callsign.value && foundCall) {
+            els.callsign.value = foundCall.toUpperCase();
+          }
+          if (!els.gridLocator.value && foundGrid) {
+            els.gridLocator.value = foundGrid.toUpperCase();
+          }
+          if (foundContest) {
+            els.contest.value = foundContest.toUpperCase();
+          }
+
+          fileStatus.style.display = "block";
+          fileStatus.textContent = `Loaded "${file.name}" (${parsedQSOs.length} QSO records found)`;
+          generateOutput();
+        };
+        reader.readAsText(file);
+      }
+
+      tabCabrillo.addEventListener("click", () => switchFormat("CABRILLO"));
+      tabEdi.addEventListener("click", () => switchFormat("EDI"));
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+      });
+
+      fieldIds.forEach(id => {
+        els[id].addEventListener("input", () => {
+          if (id === "sentExchSource") toggleCustomSent();
+          generateOutput();
+        });
+        els[id].addEventListener("change", () => {
+          if (id === "sentExchSource") toggleCustomSent();
+          generateOutput();
+        });
+      });
+
+      function downloadFile(ext) {
+        if (!outputPreview.value) return;
+        const call = (els.callsign.value || "log").trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+        const blob = new Blob([outputPreview.value], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${call}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      downloadPrimary.addEventListener("click", () => {
+        downloadFile(activeFormat === "EDI" ? "edi" : "cbr");
+      });
+      downloadSecondary.addEventListener("click", () => downloadFile("log"));
+
+      document.getElementById("copyOutput").addEventListener("click", async (e) => {
+        if (!outputPreview.value) return;
+        await navigator.clipboard.writeText(outputPreview.value);
+        const btn = e.target;
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        btn.classList.add("success");
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("success");
+        }, 1800);
+      });
+
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const isLight = document.body.getAttribute("data-theme") === "light";
+        document.body.setAttribute("data-theme", isLight ? "dark" : "light");
+      });
+
+      document.getElementById("resetStorage").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      });
+
+      loadPrefs();
+      switchFormat("CABRILLO");
+    })();
+  </script>
+</body>
+</html>

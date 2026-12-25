@@ -36,7 +36,7 @@ A 100% client-side, offline-ready **Amateur Radio Contest Log Converter** that t
 
 ### 2. Use Online (Instant Live App)
 Open the web app directly in your browser without downloading anything:
-👉 **[https://github.io](https://github.io)**
+👉 **https://vfodeck.github.io/ADIF-to-Cabrillo-EDI/**
 
 ---
 
@@ -82,7 +82,7 @@ Un **Convertitore di Log Contest per Radioamatori** funzionante al 100% in local
 
 ### 2. Uso Online (Applicazione Web Immediata)
 Apri l'applicazione direttamente dal browser senza scaricare nulla:
-👉 **[https://github.io](https://github.io)**
+👉 **https://vfodeck.github.io/ADIF-to-Cabrillo-EDI/**
 
 ---
 

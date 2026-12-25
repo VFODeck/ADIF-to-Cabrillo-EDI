@@ -1,3 +1,6 @@
+<img width="691" height="377" alt="image" src="https://github.com/user-attachments/assets/29c3b197-0981-422a-888a-e6b1d191b49c" />
+
+
 # 📄 ADIF to Cabrillo & EDI by VFODeck
 
 🌐 **English** | [🇮🇹 Italiano](#-italiano)
